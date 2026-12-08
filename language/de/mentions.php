@@ -1,11 +1,11 @@
 <?php
 /**
- * 
- * '@Mention System [Deutsch]
- * 
- * @copyright (c) 2015 Wolfsblvt ( www.pinkes-forum.de )
- * @license http://opensource.org/licenses/gpl-2.0.php GNU General Public License v2
- * @author Wolfsblvt
+ *
+ * @Mention System. An extension for the phpBB Forum Software package.
+ *
+ * @copyright (c) 2015, 2026 Wolfsblvt
+ * @license GNU General Public License, version 2 (GPL-2.0-only)
+ *
  */
 
 if (!defined('IN_PHPBB'))
@@ -15,36 +15,22 @@ if (!defined('IN_PHPBB'))
 
 if (empty($lang) || !is_array($lang))
 {
-	$lang = array();
+	$lang = [];
 }
 
-// DEVELOPERS PLEASE NOTE
-//
-// All language files should use UTF-8 as their encoding and the files must not contain a BOM.
-//
-// Placeholders can now contain order information, e.g. instead of
-// 'Page %s of %s' you can (and should) write 'Page %1$s of %2$s', this allows
-// translators to re-order the output of data while ensuring it remains correct
-//
-// You do not need this where single placeholders are used, e.g. 'Message %d' is fine
-// equally where a string contains only two placeholders which are used to wrap text
-// in a url you again do not need to specify an order e.g., 'Click %sHERE%s' is fine
-//
-// Some characters you may want to copy&paste:
-// ’ » “ ” …
-//
+$lang = array_merge($lang, [
+	'MENTIONS_EXT_NAME'	=> '@Mention System',
 
-$lang = array_merge($lang, array(
-	'MENTIONS_EXT_NAME'						=> '@Mention System',
+	'NOTIFICATION_TYPE_MENTION'	=> 'Jemand erwähnt dich in einem Beitrag',
+	'NOTIFICATION_MENTION'	=> [
+		1 => '<strong>Erwähnt</strong> von %1$s in:',
+	],
 
-	'MENTIONS_MENTION'						=> 'Erwähnung',
-	'MENTION_BBCODE_HELPLINE'				=> 'Erwähne Benutzer mit: @Benutzername, [mention]Benutzername[/mention] oder [mention=&quot;Benutzername&quot;]Nickname[/mention]',
-	'MENTION_TEXT_BBCODE_HELPLINE'			=> 'Erwähne Benutzer mit: @Benutzername, [mention]Benutzername[/mention] oder [mention=&quot;Benutzername&quot;]Nickname[/mention]',
+	'MENTIONS_BUTTON_TITLE'	=> 'Mitglied erwähnen: @ und die ersten Buchstaben des Namens tippen',
+	'MENTIONS_SUGGEST_LIST_LABEL'	=> 'Mitglieder zum Erwähnen',
+	'MENTIONS_SUGGEST_IN_TOPIC'	=> 'in diesem Thema',
+	'MENTIONS_SUGGEST_HINT'	=> 'Namen eingeben',
+	'MENTIONS_SUGGEST_NO_MATCH'	=> 'Kein Mitglied gefunden',
 
-	'NOTIFICATION_TYPE_MENTION'				=> 'Jemand erwähnt dich in einem Beitrag',
-	'NOTIFICATION_MENTION'					=> array(
-		1	=> '<strong>Erwähnt</strong> von %1$s in:',
-	),
-
-	'MENTION_EXTENSION_NOT_ENABLEABLE_REASON'	=> 'Es existiert bereits ein BBCode [mention] oder [mention=]. Um diese Erweiterung aktivieren zu können, müssen diese entfernt werden.',
-));
+	'MENTION_EXTENSION_NOT_ENABLEABLE_REASON'	=> 'Es existiert bereits ein eigener BBCode [mention] oder [mention=]. Entferne ihn oder benenne ihn um, um diese Erweiterung zu aktivieren.',
+]);

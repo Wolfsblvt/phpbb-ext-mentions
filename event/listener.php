@@ -1,33 +1,35 @@
 <?php
 /**
- * 
- * '@Mention System
- * 
- * @copyright (c) 2015 Wolfsblvt ( www.pinkes-forum.de )
- * @license http://opensource.org/licenses/gpl-2.0.php GNU General Public License v2
- * @author Wolfsblvt
+ *
+ * @Mention System. An extension for the phpBB Forum Software package.
+ *
+ * @copyright (c) 2015, 2026 Wolfsblvt
+ * @license GNU General Public License, version 2 (GPL-2.0-only)
+ *
  */
 
 namespace wolfsblvt\mentions\event;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-/**
- * Event listener
- */
 class listener implements EventSubscriberInterface
 {
-	/** @var \wolfsblvt\mentions\core\mentions */
-	protected $mentions;
+	const NOTIFICATION_TYPE = 'wolfsblvt.mentions.notification.type.mention';
 
-	/** @var \wolfsblvt\mentions\core\parser */
-	protected $parser;
+	/** @var \wolfsblvt\mentions\core\text */
+	protected $text;
 
 	/** @var \phpbb\config\config */
 	protected $config;
 
-	/** @var \phpbb\path_helper */
-	protected $path_helper;
+	/** @var \phpbb\controller\helper */
+	protected $helper;
+
+	/** @var \phpbb\language\language */
+	protected $language;
+
+	/** @var \phpbb\notification\manager */
+	protected $notification_manager;
 
 	/** @var \phpbb\template\template */
 	protected $template;
@@ -35,200 +37,242 @@ class listener implements EventSubscriberInterface
 	/** @var \phpbb\user */
 	protected $user;
 
-	/**
-	 * Constructor of event listener
-	 *
-	 * @param \wolfsblvt\mentions\core\mentions		$mentions		Mentions core object
-	 * @param \wolfsblvt\mentions\core\parser		$parser			Mentions parser for bbcodes
-	 * @param \phpbb\config\config					$config			Config helper
-	 * @param \phpbb\path_helper					$path_helper	phpBB path helper
-	 * @param \phpbb\template\template				$template		Template object
-	 * @param \phpbb\user							$user			User object
-	 */
-	public function __construct(\wolfsblvt\mentions\core\mentions $mentions, \wolfsblvt\mentions\core\parser $parser, \phpbb\config\config $config, \phpbb\path_helper $path_helper, \phpbb\template\template $template, \phpbb\user $user)
+	/** @var \phpbb\db\driver\driver_interface */
+	protected $db;
+
+	public function __construct(\wolfsblvt\mentions\core\text $text, \phpbb\config\config $config, \phpbb\controller\helper $helper, \phpbb\language\language $language, \phpbb\notification\manager $notification_manager, \phpbb\template\template $template, \phpbb\user $user, \phpbb\db\driver\driver_interface $db)
 	{
-		$this->mentions = $mentions;
-		$this->parser = $parser;
+		$this->text = $text;
 		$this->config = $config;
-		$this->path_helper = $path_helper;
+		$this->helper = $helper;
+		$this->language = $language;
+		$this->notification_manager = $notification_manager;
 		$this->template = $template;
 		$this->user = $user;
-
-		$this->ext_root_path = 'ext/wolfsblvt/mentions';
+		$this->db = $db;
 	}
 
-	/**
-	 * Assign functions defined in this class to event listeners in the core
-	 *
-	 * @return array
-	 */
 	static public function getSubscribedEvents()
 	{
-		return array(
-			// General stuff
-			'core.page_header'								=> 'assign_template_vars',
-			'core.posting_modify_template_vars'				=> 'add_json_data',
+		return [
+			'core.user_setup'									=> 'load_language',
 
-			// Handling notifications
-			'core.submit_post_end'							=> 'submit_post_notifications',
-			'core.markread_before'							=> 'markread_notifications',
-			'core.delete_posts_before'						=> 'delete_posts_notifications',
-			'core.approve_posts_after'						=> 'approve_posts_notifications',
-			'core.approve_topics_after'						=> 'approve_topics_notifications',
+			// Text: one BBCode, resolved after parsing, dressed before rendering
+			'core.text_formatter_s9e_configure_after'			=> 'configure_formatter',
+			'core.text_formatter_s9e_parse_after'				=> 'resolve_mentions',
+			'core.text_formatter_s9e_render_before'				=> 'add_display_data',
+			'core.acp_bbcodes_modify_create'					=> 'reserve_bbcode_name',
 
-			// Message parsing
-			'core.modify_text_for_display_before'			=> 'replace_mentions_for_display',
+			// Notifications, at the same moments phpBB handles its quote notification
+			'core.submit_post_end'								=> 'notify_on_submit',
+			'core.approve_posts_after'							=> 'notify_on_post_approval',
+			'core.approve_topics_after'							=> 'notify_on_topic_approval',
+			'core.delete_posts_before'							=> 'delete_with_post',
+			'core.markread_before'								=> 'mark_read',
 
-			// Display of custom BBCodes
-			'core.display_custom_bbcodes_modify_sql'		=> 'custom_bbcodes_display',
-			'core.acp_bbcodes_modify_create'				=> 'forbid_name_of_mention_bbcode',
-		);
+			// Editor
+			'core.posting_modify_template_vars'					=> 'set_up_full_editor',
+			'core.viewtopic_modify_quick_reply_template_vars'	=> 'set_up_quick_reply',
+		];
+	}
+
+	public function load_language($event)
+	{
+		$lang_set_ext = $event['lang_set_ext'];
+		$lang_set_ext[] = ['ext_name' => 'wolfsblvt/mentions', 'lang_set' => 'mentions'];
+		$event['lang_set_ext'] = $lang_set_ext;
+	}
+
+	public function configure_formatter($event)
+	{
+		$this->text->configure($event['configurator']);
+	}
+
+	public function resolve_mentions($event)
+	{
+		$event['xml'] = $this->text->resolve($event['xml']);
+	}
+
+	public function add_display_data($event)
+	{
+		$event['xml'] = $this->text->add_display_data($event['xml']);
 	}
 
 	/**
-	 * Adds the json data we need to the template
-	 * 
-	 * @param object $event The event object
-	 * @return void
+	 * A board BBCode called "mention" would collide with ours.
 	 */
-	public function add_json_data($event)
+	public function reserve_bbcode_name($event)
 	{
-		$this->mentions->add_json_data_to_template($event['topic_id']);
+		if (preg_match('/^\[mention[=\]\s]/i', trim($event['bbcode_match'])))
+		{
+			trigger_error($this->language->lang('BBCODE_INVALID_TAG_NAME') . adm_back_link($event['u_action'] ?? ''), E_USER_WARNING);
+		}
 	}
 
 	/**
-	 * Adds the notifications during submitting a post
-	 * 
-	 * @param object $event The event object
-	 * @return void
+	 * A visible post was submitted or edited. Posts waiting for approval notify nobody; they do
+	 * once a moderator approves them.
 	 */
-	public function submit_post_notifications($event)
+	public function notify_on_submit($event)
 	{
-		$mode = $event['mode'];
+		if ($event['post_visibility'] != ITEM_APPROVED)
+		{
+			return;
+		}
+
 		$data = $event['data'];
+		$mode = $event['mode'];
+		$is_edit = in_array($mode, ['edit', 'edit_topic', 'edit_first_post', 'edit_last_post'], true);
 
-		$this->mentions->submit_post_notifications($mode, $event['post_visibility'], $event['username'], $data, $event['subject']);
-	}
+		$post = array_merge($data, [
+			'topic_title'	=> $data['topic_title'] ?? $event['subject'],
+			'post_username'	=> $event['username'],
+			'poster_id'		=> $is_edit ? (int) $data['poster_id'] : (int) $this->user->data['user_id'],
+			'post_text'		=> $data['message'],
+			'post_time'		=> !empty($data['post_time']) ? $data['post_time'] : time(),
+			'post_subject'	=> $event['subject'],
+		]);
 
-	/**
-	 * Marks notifications as read when a parent (topic, post, forum) is marked as read.
-	 * 
-	 * @param object $event The event object
-	 * @return void
-	 */
-	public function markread_notifications($event)
-	{
-		$this->mentions->markread_notifications($event['mode'], $event['forum_id'], $event['topic_id'], $event['post_time'], $event['user_id']);
-	}
-
-	/**
-	 * Deletes the notification when post is deleted
-	 * 
-	 * @param object $event The event object
-	 * @return void
-	 */
-	public function delete_posts_notifications($event)
-	{
-		$delete_notifications_types = $event['delete_notifications_types'];
-		$delete_notifications_types = array_merge($delete_notifications_types, array(
-			'wolfsblvt.mentions.notification.type.mention'
-		));
-		$event['delete_notifications_types'] = $delete_notifications_types;
-	}
-
-	/**
-	 * Adds the notifications during post approval
-	 * 
-	 * @param object $event The event object
-	 * @return void
-	 */
-	public function approve_posts_notifications($event)
-	{
-		if ($event['action'] == 'approve')
+		if ($is_edit)
 		{
-			$this->mentions->approve_posts_notifications($event['post_info']);
+			$this->notification_manager->update_notifications(self::NOTIFICATION_TYPE, $post);
+		}
+		else if (in_array($mode, ['post', 'reply', 'quote'], true))
+		{
+			$this->notification_manager->add_notifications(self::NOTIFICATION_TYPE, $post);
 		}
 	}
 
-	/**
-	 * Adds the notifications during topic approval
-	 * 
-	 * @param object $event The event object
-	 * @return void
-	 */
-	public function approve_topics_notifications($event)
+	public function notify_on_post_approval($event)
 	{
-		if ($event['action'] == 'approve')
+		if ($event['action'] != 'approve')
 		{
-			$this->mentions->approve_topics_notifications($event['topic_info']);
+			return;
+		}
+
+		foreach ($event['post_info'] as $post)
+		{
+			$this->notification_manager->add_notifications(self::NOTIFICATION_TYPE, $post);
+			$this->notification_manager->mark_notifications(self::NOTIFICATION_TYPE, $post['post_id'], $this->user->data['user_id']);
 		}
 	}
 
-	/**
-	 * Replaces all mentions in a post with the correct username link.
-	 * 
-	 * @param object $event The event object
-	 * @return void
-	 */
-	public function replace_mentions_for_display($event)
+	public function notify_on_topic_approval($event)
 	{
-		if ($this->config['wolfsblvt.mentions.replace_in_text'])
+		if ($event['action'] != 'approve')
 		{
-			$text = $this->parser->replace_mentions_for_display($event['text']);
-			$event['text'] = $text;
+			return;
+		}
+
+		foreach ($event['topic_info'] as $topic)
+		{
+			// An already visible topic that is approved again after an edit has notified before.
+			if ($topic['topic_visibility'] != ITEM_UNAPPROVED || !isset($topic['post_text']))
+			{
+				continue;
+			}
+
+			$post = array_merge($topic, [
+				'post_id'		=> $topic['topic_first_post_id'],
+				'post_subject'	=> $topic['topic_title'],
+				'post_time'		=> $topic['topic_time'],
+				'poster_id'		=> $topic['topic_poster'],
+				'post_username'	=> $topic['topic_first_poster_name'],
+			]);
+
+			$this->notification_manager->add_notifications(self::NOTIFICATION_TYPE, $post);
+			$this->notification_manager->mark_notifications(self::NOTIFICATION_TYPE, $post['post_id'], $this->user->data['user_id']);
 		}
 	}
 
-	/**
-	 * Add the mention bbcode to the custom bbcodes of bbcode box for posts.
-	 * 
-	 * @param object $event The event object
-	 * @return void
-	 */
-	public function custom_bbcodes_display($event)
+	public function delete_with_post($event)
 	{
-		$num_predefined_bbcodes = $event['num_predefined_bbcodes'];
-		$bbcodes = array(
-			'mention'			=> ($this->config['wolfsblvt.mentions.active_bbcode']) ? 'mention' : false,
-			'mention_text'		=> ($this->config['wolfsblvt.mentions.active_bbcode_text']) ? 'mention=' : false,
-		);
-
-		$this->mentions->add_bbcodes_to_display($bbcodes, $num_predefined_bbcodes);
-
-		// We have more bbcodes that does not count as a custom bbcode, take the increased number
-		$event['num_predefined_bbcodes'] = $num_predefined_bbcodes;
+		$types = $event['delete_notifications_types'];
+		$types[] = self::NOTIFICATION_TYPE;
+		$event['delete_notifications_types'] = $types;
 	}
 
 	/**
-	 * Prevents user creating a custom bbcode with 'mention' or 'mention='
-	 * 
-	 * @param object $event The event object
-	 * @return void
+	 * Reading the forum, topic or everything also reads the mention notifications in it.
 	 */
-	public function forbid_name_of_mention_bbcode($event)
+	public function mark_read($event)
 	{
-		$hard_coded = array('mention', 'mention=');
-		$bbcode_tag = preg_replace('/.*?\[([a-z0-9_-]+=?).*/i', '$1', $event['bbcode_match']);
+		$user_id = (int) $this->user->data['user_id'];
+		$time = $event['post_time'];
 
-		// Similar to check in acp_bbcodes.php we need to check if we have no conflict with our new tags
-		if (in_array(strtolower($bbcode_tag), $hard_coded) || (preg_match('#\[/([^[]*)]$#', $event['bbcode_match'], $regs) && in_array(strtolower($regs[1]), $hard_coded)))
+		switch ($event['mode'])
 		{
-			// Helper does not work here in ACP, dunno why.
-			//$this->helper->error($this->user->lang['BBCODE_INVALID_TAG_NAME']);
-			trigger_error($this->user->lang['BBCODE_INVALID_TAG_NAME'], E_USER_WARNING);
+			case 'all':
+				$this->notification_manager->mark_notifications(self::NOTIFICATION_TYPE, false, $user_id, $time);
+			break;
+
+			case 'topics':
+				$topic_ids = [];
+				$sql = 'SELECT topic_id
+					FROM ' . TOPICS_TABLE . '
+					WHERE ' . $this->db->sql_in_set('forum_id', array_map('intval', (array) $event['forum_id']));
+				$result = $this->db->sql_query($sql);
+				while ($row = $this->db->sql_fetchrow($result))
+				{
+					$topic_ids[] = (int) $row['topic_id'];
+				}
+				$this->db->sql_freeresult($result);
+
+				if ($topic_ids)
+				{
+					$this->notification_manager->mark_notifications_by_parent(self::NOTIFICATION_TYPE, $topic_ids, $user_id, $time);
+				}
+			break;
+
+			case 'topic':
+				if ($event['topic_id'])
+				{
+					$this->notification_manager->mark_notifications_by_parent(self::NOTIFICATION_TYPE, $event['topic_id'], $user_id, $time);
+				}
+			break;
 		}
 	}
 
-	/**
-	 * Assigns the global template vars
-	 * 
-	 * @return void
-	 */
-	public function assign_template_vars()
+	public function set_up_full_editor($event)
 	{
-		$this->template->assign_vars(array(
-			'T_EXT_MENTIONS_PATH'				=> $this->path_helper->get_web_root_path() . $this->ext_root_path,
-			'T_EXT_MENTIONS_THEME_PATH'			=> $this->path_helper->get_web_root_path() . $this->ext_root_path . '/styles/' . $this->user->style['style_path'] . '/theme',
-		));
+		// Private messages share the editor template but have no mention notifications.
+		if (!empty($event['post_data']) && isset($event['forum_id']))
+		{
+			$this->template->assign_vars($this->editor_vars((int) $event['topic_id']));
+		}
+	}
+
+	public function set_up_quick_reply($event)
+	{
+		$event['tpl_ary'] = array_merge($event['tpl_ary'], $this->editor_vars((int) $event['topic_data']['topic_id']));
+	}
+
+	/**
+	 * @param int $topic_id The topic being replied to, 0 for a new topic
+	 * @return array Template variables that switch the suggestion editor on
+	 */
+	protected function editor_vars($topic_id)
+	{
+		if (!$this->config['wolfsblvt.mentions.autocomplete_enabled'] || !$this->user->data['is_registered'] || $this->user->data['is_bot'])
+		{
+			return [];
+		}
+
+		$settings = [
+			'url'		=> $this->helper->route('wolfsblvt_mentions_suggest', [], false),
+			'topicId'	=> $topic_id,
+			'maxLength'	=> (int) $this->config['max_name_chars'],
+			'lang'		=> [
+				'inTopic'	=> $this->language->lang('MENTIONS_SUGGEST_IN_TOPIC'),
+				'listLabel'	=> $this->language->lang('MENTIONS_SUGGEST_LIST_LABEL'),
+				'hint'		=> $this->language->lang('MENTIONS_SUGGEST_HINT'),
+				'noMatch'	=> $this->language->lang('MENTIONS_SUGGEST_NO_MATCH'),
+			],
+		];
+
+		return [
+			'S_MENTIONS_EDITOR'		=> true,
+			'MENTIONS_SETTINGS'		=> htmlspecialchars(json_encode($settings), ENT_QUOTES, 'UTF-8'),
+		];
 	}
 }

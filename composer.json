@@ -1,32 +1,26 @@
 {
 	"name": "wolfsblvt/mentions",
 	"type": "phpbb-extension",
-	"description": "Allows users to mention other users in posts. If a user is mentioned, he will recieve a notification unless he deactivated this notification. Meantioned usernames can be automatically colored in their username color. Mentioned users will be autosuggested.",
-	"homepage": "http://pinkes-forum.de/dev/find.php?ext=mentions",
-	"version": "1.0.0",
-	"time": "2015-02-03",
-	"keywords": ["phpbb", "extension", "mentions", "mention", "notifcation"],
-	"license": "GPL-2.0",
+	"description": "Mention other members in posts with @. Mentioned members get a native notification, names are suggested while typing (people in the topic first), and mentions follow renames because they store the member's id.",
+	"homepage": "https://github.com/Wolfsblvt/phpbb-ext-mentions",
+	"version": "2.0.0-dev",
+	"keywords": ["phpbb", "extension", "mentions", "mention", "notification"],
+	"license": "GPL-2.0-only",
 	"authors": [
 		{
 			"name": "Wolfsblvt",
-			"homepage": "http://www.pinkes-forum.de/",
-			"email": "wolfsblvt@gmx.de",
+			"homepage": "https://github.com/Wolfsblvt",
 			"role": "Developer"
 		}
 	],
 	"require": {
-		"php": ">=5.4.0"
+		"php": ">=7.4",
+		"composer/installers": "~1.0"
 	},
 	"extra": {
 		"display-name": "@Mention System",
 		"soft-require": {
-			"phpbb/phpbb": ">=3.1.4,<3.2.*@dev"
-		},
-		"version-check": {
-			"host": "pinkes-forum.de",
-			"directory": "/dev/mentions",
-			"filename": "version.json"
+			"phpbb/phpbb": ">=3.3.0,<4.0.0@dev"
 		}
 	}
 }

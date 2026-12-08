@@ -1,8 +1,8 @@
-Subject: Topic mention notification - "{TOPIC_TITLE}"
+Subject: Mentioned in "{TOPIC_TITLE}"
 
 Hello {USERNAME},
 
-You are receiving this notification because "{AUTHOR_NAME}" mentioned you in the topic "{TOPIC_TITLE}" at "{SITENAME}". You can use the following link to view the post made.
+"{AUTHOR_NAME}" mentioned you in the topic "{TOPIC_TITLE}" at "{SITENAME}".
 
 If you want to view the post, click the following link:
 {U_VIEW_POST}
@@ -14,7 +14,6 @@ If you want to view the forum, click the following link:
 {U_FORUM}
 
 If you no longer wish to receive updates about posts mentioning you, please update your notification settings here:
-
 {U_NOTIFICATION_SETTINGS}
 
 {EMAIL_SIG}

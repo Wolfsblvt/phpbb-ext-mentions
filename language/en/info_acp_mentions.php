@@ -1,11 +1,11 @@
 <?php
 /**
- * 
- * '@Mention System [English]
- * 
- * @copyright (c) 2015 Wolfsblvt ( www.pinkes-forum.de )
- * @license http://opensource.org/licenses/gpl-2.0.php GNU General Public License v2
- * @author Wolfsblvt
+ *
+ * @Mention System. An extension for the phpBB Forum Software package.
+ *
+ * @copyright (c) 2015, 2026 Wolfsblvt
+ * @license GNU General Public License, version 2 (GPL-2.0-only)
+ *
  */
 
 if (!defined('IN_PHPBB'))
@@ -15,62 +15,35 @@ if (!defined('IN_PHPBB'))
 
 if (empty($lang) || !is_array($lang))
 {
-	$lang = array();
+	$lang = [];
 }
 
-// DEVELOPERS PLEASE NOTE
-//
-// All language files should use UTF-8 as their encoding and the files must not contain a BOM.
-//
-// Placeholders can now contain order information, e.g. instead of
-// 'Page %s of %s' you can (and should) write 'Page %1$s of %2$s', this allows
-// translators to re-order the output of data while ensuring it remains correct
-//
-// You do not need this where single placeholders are used, e.g. 'Message %d' is fine
-// equally where a string contains only two placeholders which are used to wrap text
-// in a url you again do not need to specify an order e.g., 'Click %sHERE%s' is fine
-//
-// Some characters you may want to copy&paste:
-// ’ » “ ” …
-//
+$lang = array_merge($lang, [
+	'MENTIONS_TITLE_ACP'	=> '@Mention System',
+	'MENTIONS_SETTINGS_ACP'	=> 'Settings',
 
-$lang = array_merge($lang, array(
-	'MENTIONS_TITLE_ACP'								=> '@Mention System',
-	'MENTIONS_SETTINGS_ACP'								=> 'Settings',
+	'MENTIONS_TITLE'	=> '@Mention System',
+	'MENTIONS_TITLE_EXPLAIN'	=> 'Members mention each other in posts by typing @ and picking a name. A mentioned member gets a notification, unless they switched it off in their preferences or cannot read the forum.',
 
-	'MENTIONS_TITLE'									=> '@Mention System',
-	'MENTIONS_TITLE_EXPLAIN'							=> 'Allows users to mention other users in posts. If a user is mentioned, he will recieve a notification unless he deactivated this notification. Meantioned usernames can be automatically colored in their username color. Mentioned users will be autosuggested.',
-	'MENTIONS_COPYRIGHT'								=> '© 2015 Wolfsblvt (www.pinkes-forum.de) [<a href="http://pinkes-forum.de/dev/find.php">More extensions of Wolfsblvt</a>]',
+	'MENTIONS_SETTINGS_WRITING'	=> 'Writing mentions',
+	'MENTIONS_ACTIVE_AT'	=> 'Recognise a typed @Name',
+	'MENTIONS_ACTIVE_AT_EXPLAIN'	=> 'If enabled, &quot;@&quot; followed by an exact username becomes a mention even when the name was not picked from the suggestions. If disabled, only picked names and the [mention] BBCode are mentions.',
+	'MENTIONS_ACTIVE_BBCODE_TEXT'	=> 'Allow a different display text',
+	'MENTIONS_ACTIVE_BBCODE_TEXT_EXPLAIN'	=> 'If enabled, the text inside the BBCode is shown as written when it differs from the username, for example a nickname: [mention=&quot;Username&quot;]Nickname[/mention]. The real name appears when hovering. If disabled, a mention always shows the member’s current username.',
+	'MENTIONS_MAXIMUM_PER_POST'	=> 'Mentions per post',
+	'MENTIONS_MAXIMUM_PER_POST_EXPLAIN'	=> 'The largest number of mentions in one post; further ones stay ordinary text and notify nobody. Set to 0 for no limit. <em>(Default: 50)</em>',
 
-	// General settings
-	'MENTIONS_SETTINGS_GENERAL'							=> 'General Settings',
-	'MENTIONS_ACTIVE_BBCODE'							=> 'Activate [mention] BBCode',
-	'MENTIONS_ACTIVE_BBCODE_EXPLAIN'					=> 'Activate the possibility to mention users with the [mention]Username[/mention] BBCode.',
-	'MENTIONS_ACTIVE_BBCODE_TEXT'						=> 'Activate [mention=] BBCode',
-	'MENTIONS_ACTIVE_BBCODE_TEXT_EXPLAIN'				=> 'Activate the possibility to mention users with the [mention="Username"]Nickname[/mention] BBCode. With this BBCode you can choose whatever display name you want for mentioning a user. For example for nicknames or declension. You can see the real username if you hover the mention in the text.',
-	'MENTIONS_ACTIVE_AT'								=> 'Activate @ mention option',
-	'MENTIONS_ACTIVE_AT_EXPLAIN'						=> 'Activate the possibility to mentions users by simply typing &quot;@&quot;, followed by the username.',
-	'MENTIONS_REPLACE_IN_TEXT'							=> 'Replace Mentions in Text',
-	'MENTIONS_REPLACE_IN_TEXT_EXPLAIN'					=> 'If enabled, mentions in the text will be replaced with the username link in the correct color.',
-	'MENTIONS_IMAGE_INLINE'								=> 'Avator in front of replaced usernames',
-	'MENTIONS_IMAGE_INLINE_EXPLAIN'						=> 'If enabled, the replaced username will be prepended by the user avatar.',
+	'MENTIONS_SETTINGS_DISPLAY'	=> 'Showing mentions',
+	'MENTIONS_REPLACE_IN_TEXT'	=> 'Link and colour mentions',
+	'MENTIONS_REPLACE_IN_TEXT_EXPLAIN'	=> 'If enabled, a mention links to the member’s profile and uses their username colour. If disabled, it is shown as highlighted text.',
+	'MENTIONS_IMAGE_INLINE'	=> 'Avatar in front of mentions',
+	'MENTIONS_IMAGE_INLINE_EXPLAIN'	=> 'If enabled, a small avatar is shown in front of a linked mention.',
 
-	// Autocomplete settings
-	'MENTIONS_SETTINGS_AUTOCOMPLETE'					=> 'Autocomplete Settings',
-	'MENTIONS_ACT_VOTES_HIDE'							=> 'Activate hide votes',
-	'MENTIONS_AUTOCOMPLETE_ENABLED'						=> 'Autocomplete mentions',
-	'MENTIONS_AUTOCOMPLETE_ENABLED_EXPLAIN'				=> 'If enabled, usernames will be suggested for autocomplete while typing.',
-	'MENTIONS_AUTOCOMPLETE_TOPIC_POSTERS'				=> 'Topic posters on top',
-	'MENTIONS_AUTOCOMPLETE_TOPIC_POSTERS_EXPLAIN'		=> 'If enabled, users who have posted already in the topic will be ordered on top of the autocomplete list.',
-	'MENTIONS_AUTOCOMPLETE_AUTOCLOSE_BBCODE'			=> 'Automatically close mention BBCodes',
-	'MENTIONS_AUTOCOMPLETE_AUTOCLOSE_BBCODE_EXPLAIN'	=> 'If enabled, mention BBCodes will be closed automatically while typing the mention.',
-
-	// Load settings
-	'MENTIONS_SETTINGS_AUTOCOMPLETE'					=> 'Load Settings',
-	'MENTIONS_MIN_POSTS_SUGGEST'						=> 'Minimum posts to be mentionable',
-	'MENTIONS_MIN_POSTS_SUGGEST_EXPLAIN'				=> 'The post count a user need to reach so that he can be mentioned. Set to 0 for all users.<br />Be aware that a huge amount of users that can be mentioned may slow the site down while loading the posts with mentions. On boards with many users, it is recommended to increase this number. <i>(Default: 1)</i>',
-	'MENTIONS_MAXIMUM_AT_MENTIONS_PER_POST'				=> 'Limit &quot;@&quot; mentions per post',
-	'MENTIONS_MAXIMUM_AT_MENTIONS_PER_POST_EXPLAIN'		=> 'Maximum number of &quot;@&quot; that will be parsed for notification and converted to the username in one post. Be aware that many mentions in one post may slow the site down while loading the post. <i>(Default: 50)</i>',
-	'MENTIONS_AUTOCOMPLETE_REMOTE_LOAD'					=> 'Load Autocomplete remote',
-	'MENTIONS_AUTOCOMPLETE_REMOTE_LOAD_EXPLAIN'			=> 'If enabled, the list of usernames that can be mentioned will not be loaded at once, but each time you type a character for the mention. This option is for boards with a huge amount of users where loading the whole list would take too long. Be aware that this will slow down autosuggest, cause the usernames need to be queried from the server each time.',
-));
+	'MENTIONS_SETTINGS_AUTOCOMPLETE'	=> 'Suggestions while typing',
+	'MENTIONS_AUTOCOMPLETE_ENABLED'	=> 'Suggest members',
+	'MENTIONS_AUTOCOMPLETE_ENABLED_EXPLAIN'	=> 'If enabled, typing @ in the reply, quick reply and new topic editors opens a list of matching members.',
+	'MENTIONS_AUTOCOMPLETE_TOPIC_POSTERS'	=> 'People in the topic first',
+	'MENTIONS_AUTOCOMPLETE_TOPIC_POSTERS_EXPLAIN'	=> 'If enabled, members who posted in the topic are listed first, the most recent poster on top.',
+	'MENTIONS_MIN_POSTS_SUGGEST'	=> 'Posts needed to be suggested',
+	'MENTIONS_MIN_POSTS_SUGGEST_EXPLAIN'	=> 'Members with fewer posts are not suggested, unless they posted in the topic. They can still be mentioned by typing their full name. <em>(Default: 0)</em>',
+]);

@@ -1,3 +1,4 @@
-wolfsblvt_mentions_controller:
-    path: /mentions/user_list
-    defaults: { _controller: wolfsblvt.mentions.controller:get_userlist }
+wolfsblvt_mentions_suggest:
+    path: /mentions/suggest
+    methods: [GET]
+    defaults: { _controller: wolfsblvt.mentions.controller.suggest:handle }

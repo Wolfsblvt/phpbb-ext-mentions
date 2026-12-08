@@ -1,22 +1,42 @@
 <?php
 /**
- * 
- * '@Mention System
- * 
- * @copyright (c) 2015 Wolfsblvt ( www.pinkes-forum.de )
- * @license http://opensource.org/licenses/gpl-2.0.php GNU General Public License v2
- * @author Wolfsblvt
+ *
+ * @Mention System. An extension for the phpBB Forum Software package.
+ *
+ * @copyright (c) 2015, 2026 Wolfsblvt
+ * @license GNU General Public License, version 2 (GPL-2.0-only)
+ *
  */
 
 namespace wolfsblvt\mentions\notification;
 
+/**
+ * Notifies a member who was mentioned in a post.
+ *
+ * It behaves like phpBB's own "someone quotes you" notification: one notification per post and
+ * member, only for members who may read the forum, switchable in the member's preferences.
+ */
 class mention extends \phpbb\notification\type\post
 {
+	/** @var \wolfsblvt\mentions\core\text */
+	protected $text;
+
+	/** @var string */
+	protected $language_key = 'NOTIFICATION_MENTION';
+
+	/** @var array */
+	static public $notification_option = [
+		'lang'	=> 'NOTIFICATION_TYPE_MENTION',
+		'group'	=> 'NOTIFICATION_GROUP_POSTING',
+	];
+
+	public function set_text(\wolfsblvt\mentions\core\text $text)
+	{
+		$this->text = $text;
+	}
 
 	/**
-	 * Get notification type name
-	 *
-	 * @return string
+	 * {@inheritdoc}
 	 */
 	public function get_type()
 	{
@@ -24,65 +44,7 @@ class mention extends \phpbb\notification\type\post
 	}
 
 	/**
-	 * Language key used to output the text
-	 *
-	 * @var string
-	 */
-	protected $language_key = 'NOTIFICATION_MENTION';
-
-	/**
-	 * Notification option data (for outputting to the user)
-	 *
-	 * @var bool|array False if the service should use it's default data
-	 * 					Array of data (including keys 'id', 'lang', and 'group')
-	 */
-	public static $notification_option = array(
-		'lang'	=> 'NOTIFICATION_TYPE_MENTION',
-		'group'	=> 'NOTIFICATION_GROUP_POSTING',
-	);
-
-	/** @var \wolfsblvt\mentions\core\mentions */
-	protected $mentions;
-
-	/**
-	 * Notification Mention Constructor
-	 *
-	 * @param \wolfsblvt\mentions\core\mentions $mentions
-	 * @param \phpbb\user_loader $user_loader
-	 * @param \phpbb\db\driver\driver_interface $db
-	 * @param \phpbb\cache\driver\driver_interface $cache
-	 * @param \phpbb\user $user
-	 * @param \phpbb\auth\auth $auth
-	 * @param \phpbb\config\config $config
-	 * @param string $phpbb_root_path
-	 * @param string $php_ext
-	 * @param string $notification_types_table
-	 * @param string $notifications_table
-	 * @param string $user_notifications_table
-	 * @return \phpbb\notification\type\base
-	 */
-	public function __construct(\wolfsblvt\mentions\core\mentions $mentions, \phpbb\user_loader $user_loader, \phpbb\db\driver\driver_interface $db, \phpbb\cache\driver\driver_interface $cache, \phpbb\user $user, \phpbb\auth\auth $auth, \phpbb\config\config $config, $phpbb_root_path, $php_ext, $notification_types_table, $notifications_table, $user_notifications_table)
-	{
-		$this->mentions = $mentions;
-		$this->user_loader = $user_loader;
-		$this->db = $db;
-		$this->cache = $cache;
-		$this->user = $user;
-		$this->auth = $auth;
-		$this->config = $config;
-
-		$this->phpbb_root_path = $phpbb_root_path;
-		$this->php_ext = $php_ext;
-
-		$this->notification_types_table = $notification_types_table;
-		$this->notifications_table = $notifications_table;
-		$this->user_notifications_table = $user_notifications_table;
-	}
-
-	/**
-	 * Is this type available to the current user (defines whether or not it will be shown in the UCP Edit notification options)
-	 *
-	 * @return bool True/False whether or not this is available to the user
+	 * {@inheritdoc}
 	 */
 	public function is_available()
 	{
@@ -90,78 +52,44 @@ class mention extends \phpbb\notification\type\post
 	}
 
 	/**
-	 * Find the users who want to receive notifications
-	 *
-	 * @param array $post Data from submit_post
-	 * @param array $options Options for finding users for notification
-	 *
-	 * @return array
+	 * {@inheritdoc}
 	 */
-	public function find_users_for_notification($post, $options = array())
+	public function find_users_for_notification($post, $options = [])
 	{
-		$options = array_merge(array(
-			'ignore_users'		=> array(),
-		), $options);
+		$options = array_merge(['ignore_users' => []], $options);
 
-		$users = $this->mentions->get_mentioned_users($post['post_text']);
-		$user_ids = array_map(function ($value) { return $value['user_id']; }, $users);
+		$user_ids = array_diff($this->text->get_mentioned_user_ids($post['post_text']), [(int) $post['poster_id']]);
 
 		return $this->get_authorised_recipients($user_ids, $post['forum_id'], $options, true);
 	}
 
 	/**
-	 * Update a notification
+	 * A post was edited: notify the members it mentions now but did not mention before, and take
+	 * the notification back from members it no longer mentions. Everybody else is left alone.
 	 *
-	 * @param array $post Data specific for this type that will be updated
+	 * {@inheritdoc}
 	 */
 	public function update_notifications($post)
 	{
-		$old_notifications = array();
-		$sql = 'SELECT n.user_id
-			FROM ' . $this->notifications_table . ' n, ' . $this->notification_types_table . ' nt
-			WHERE n.notification_type_id = ' . (int) $this->notification_type_id . '
-				AND n.item_id = ' . self::get_item_id($post) . '
-				AND nt.notification_type_id = n.notification_type_id
-				AND nt.notification_type_enabled = 1';
-		$result = $this->db->sql_query($sql);
-		while ($row = $this->db->sql_fetchrow($result))
+		$item_id = static::get_item_id($post);
+		$already_notified = $this->notification_manager->get_notified_users($this->get_type(), ['item_id' => $item_id]);
+		$mentioned = $this->find_users_for_notification($post);
+
+		$newly_mentioned = array_diff_key($mentioned, $already_notified);
+		$this->notification_manager->add_notifications_for_users($this->get_type(), $post, $newly_mentioned);
+
+		$no_longer_mentioned = array_keys(array_diff_key($already_notified, $mentioned));
+		if ($no_longer_mentioned)
 		{
-			$old_notifications[] = $row['user_id'];
-		}
-		$this->db->sql_freeresult($result);
-
-		// Find the new users to notify
-		$notifications = $this->find_users_for_notification($post);
-
-		// Find the notifications we must delete
-		$remove_notifications = array_diff($old_notifications, array_keys($notifications));
-
-		// Find the notifications we must add
-		$add_notifications = array();
-		foreach (array_diff(array_keys($notifications), $old_notifications) as $user_id)
-		{
-			$add_notifications[$user_id] = $notifications[$user_id];
+			$this->notification_manager->delete_notifications($this->get_type(), $item_id, false, $no_longer_mentioned);
 		}
 
-		// Add the necessary notifications
-		$this->notification_manager->add_notifications_for_users($this->get_type(), $post, $add_notifications);
-
-		// Remove the necessary notifications
-		if (!empty($remove_notifications))
-		{
-			$sql = 'DELETE FROM ' . $this->notifications_table . '
-				WHERE notification_type_id = ' . (int) $this->notification_type_id . '
-					AND item_id = ' . self::get_item_id($post) . '
-					AND ' . $this->db->sql_in_set('user_id', $remove_notifications);
-			$this->db->sql_query($sql);
-		}
-
-		// return true to continue with the update code in the notifications service (this will update the rest of the notifications)
+		// Let the manager update the stored data (title, subject) of the notifications that stay.
 		return true;
 	}
 
 	/**
-	 * {inheritDoc}
+	 * {@inheritdoc}
 	 */
 	public function get_redirect_url()
 	{
@@ -169,26 +97,22 @@ class mention extends \phpbb\notification\type\post
 	}
 
 	/**
-	 * Get email template
-	 *
-	 * @return string|bool
+	 * {@inheritdoc}
 	 */
 	public function get_email_template()
 	{
-		return '@wolfsblvt_mentions\mention';
+		return '@wolfsblvt_mentions/mention';
 	}
 
 	/**
-	 * Get email template variables
-	 *
-	 * @return array
+	 * {@inheritdoc}
 	 */
 	public function get_email_template_variables()
 	{
-		$user_data = $this->user_loader->get_user($this->get_data('poster_id'));
+		$author = $this->user_loader->get_user($this->get_data('poster_id'));
 
-		return array_merge(parent::get_email_template_variables(), array(
-			'AUTHOR_NAME'		=> htmlspecialchars_decode($user_data['username']),
-		));
+		return array_merge(parent::get_email_template_variables(), [
+			'AUTHOR_NAME'	=> html_entity_decode($author['username'], ENT_COMPAT),
+		]);
 	}
 }

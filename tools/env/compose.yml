@@ -1,0 +1,43 @@
+# Local test board: pristine phpBB 3.3 on PHP 8.3 and MariaDB, with this checkout mounted as the extension.
+#   docker compose -f tools/env/compose.yml up -d --build
+# The board answers on http://localhost:8337/ about a minute after the first start.
+name: mentions
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: phpbb
+      MARIADB_USER: phpbb
+      MARIADB_PASSWORD: phpbb-local
+      MARIADB_ROOT_PASSWORD: root-local
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+  board:
+    build: ./board
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: phpbb
+      DB_USER: phpbb
+      DB_PASSWORD: phpbb-local
+      BOARD_PORT: ${BOARD_PORT:-8337}
+      BOARD_ADMIN_NAME: admin
+      # Local-only value for a board bound to 127.0.0.1.
+      BOARD_ADMIN_PASSWORD: ${BOARD_ADMIN_PASSWORD:-mentions-local-only}
+    ports:
+      - "127.0.0.1:${BOARD_PORT:-8337}:80"
+    volumes:
+      - html:/var/www/html
+      - ../..:/var/www/html/ext/wolfsblvt/mentions
+
+volumes:
+  db:
+  html:

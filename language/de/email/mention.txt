@@ -1,19 +1,19 @@
-Subject: Benachrichtigung über neue Erwähnung — „{TOPIC_TITLE}“
+Subject: ErwÃ¤hnt in â€ž{TOPIC_TITLE}â€œ
 
 Hallo {USERNAME},
 
-du erhältst diese Benachrichtigung, weil „{AUTHOR_NAME}“ dich im Thema „{TOPIC_TITLE}“ auf „{SITENAME}“ erwähnt hat. Du kannst den folgenden Link benutzen, um die erstellte Antwort anzusehen.
+â€ž{AUTHOR_NAME}â€œ hat dich im Thema â€ž{TOPIC_TITLE}â€œ auf â€ž{SITENAME}â€œ erwÃ¤hnt.
 
-Du kannst dir den Beitrag, in dem du erwähnt wurdest, ansehen, wenn du folgenden Link aufrufst:
+Den Beitrag kannst du dir Ã¼ber folgenden Link ansehen:
 {U_VIEW_POST}
 
-Du kannst dir das Thema ansehen, wenn du folgenden Link aufrufst:
+Das Thema kannst du dir Ã¼ber folgenden Link ansehen:
 {U_TOPIC}
 
-Du kannst dir das Forum ansehen, wenn du folgenden Link aufrufst:
+Das Forum kannst du dir Ã¼ber folgenden Link ansehen:
 {U_FORUM}
 
-Wenn du nicht länger E-Mails erhalten möchtest, wenn du in einem Beitrag erwähnt wurdest, musst du deine Benachrichtigungseinstellungen ändern. Diese kannst du ändern, wenn du folgenden Link aufrufst: 
+Wenn du keine E-Mails mehr erhalten mÃ¶chtest, wenn dich jemand in einem Beitrag erwÃ¤hnt, Ã¤ndere deine Benachrichtigungseinstellungen hier:
 {U_NOTIFICATION_SETTINGS}
 
 {EMAIL_SIG}
