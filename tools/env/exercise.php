@@ -237,7 +237,7 @@ $config->set('wolfsblvt.mentions.active_at', 1);
 echo "\n== Rendering ==\n";
 act_as($a);
 $html = render(parse("[mention u={$b}]bob[/mention] [mention=\"bob\"]Bobby[/mention] @alice <b>x</b>"));
-check('mention links to the profile with the current name', (bool) preg_match('~<a href="[^"]*mode=viewprofile&amp;u=' . $b . '[^"]*" class="mention[^"]*">@bob</a>~', $html), $html);
+check('mention links to the profile with the current name', (bool) preg_match('~<a href="[^"]*mode=viewprofile&amp;u=' . $b . '[^"]*" class="mention[^"]*"[^>]*>(<img [^>]*>)?@bob</a>~', $html), $html);
 check('alias shows its own text and the real name as title', (bool) preg_match('~title="@bob"[^>]*>Bobby</a>|>Bobby</a>~', $html) && strpos($html, 'title="@bob"') !== false, $html);
 check('a mention of the reader is marked', strpos($html, 'mention-self') !== false, $html);
 check('other markup is still escaped', strpos($html, '&lt;b&gt;x&lt;/b&gt;') !== false, $html);
@@ -278,6 +278,9 @@ check('reply notifies bob', names(array_keys(notified($doomed['post_id']))) === 
 act_as(2);
 delete_posts('post_id', [$doomed['post_id']]);
 check('deleting the post deletes the notification', notified($doomed['post_id']) === []);
+
+$for_admin = post('reply', $b, 'A word for the board owner: @admin', ['topic_id' => $topic_id]);
+check('the founder can be mentioned', isset(notified($for_admin['post_id'])[2]));
 
 echo "\n== Suggestions ==\n";
 $second = post('post', $members['zoe'], 'Another topic, nobody else here.', ['topic_title' => 'Second topic']);

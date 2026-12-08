@@ -1,0 +1,91 @@
+# Decisions
+
+## Meaning
+
+The choices that shape this extension and cannot be read off the code, each with its reason and what was rejected.
+Newest first. Routine implementation detail is not recorded here.
+
+## 2026-12-09: Develop the port in the open
+
+The repository was unarchived and renamed `phpbb-ext-mentions`; the port is developed on the public branch
+`feat/phpbb-3.3` and replaces `master` when it is ready. Tags, releases and a phpbb.com submission remain separate
+decisions of the owner. Decided by Wolfsblvt.
+
+## 2026-12-09: A mention is resolved once, when the text is saved
+
+**Decision.** Every way of writing a mention becomes one element in phpBB's stored text, `MENTION` with a
+`user_id`. The work happens after parsing (`core.text_formatter_s9e_parse_after`), on the parsed XML.
+
+**Why.** Version 1.0 searched every displayed post for mentions against the full member list, on each page view.
+That was slow, and a mention was only a name: it broke on rename and could attach itself to another member.
+phpBB 3.2 replaced the formatter, so the display-time approach had no place to live any more. Working on the
+parsed XML rather than the raw text means code blocks, links and e-mail addresses are already recognised and are
+left alone without extra rules.
+
+**Rejected.** Rewriting the raw text before parsing (cannot tell a code block from prose). A custom formatter
+plugin for `@Name` (usernames may contain spaces and punctuation, so they cannot be matched by a pattern; they
+must be looked up).
+
+## 2026-12-09: The id is stored, the name is looked up when displaying
+
+**Decision.** The stored element keeps only the member's id (and a flag when the writer chose a different display
+text). Name, colour, profile link and avatar are added each time the text is rendered
+(`core.text_formatter_s9e_render_before`), with one query per text.
+
+**Why.** A rename, a new colour or a new avatar shows up in old posts, and a deleted member's mention falls back
+to plain text. The display attributes are declared in the BBCode with a filter that rejects every typed value, so
+a writer cannot forge a link or a name; that is the same technique phpBB 4 uses for its own mentions.
+
+## 2026-12-09: The editor inserts `[mention u=ID]Name[/mention]`
+
+**Decision.** Picking a suggestion writes a BBCode with the id; the name stays readable in the textarea. A plain
+`@Name` and the two BBCode forms of version 1.0 are still understood and resolve by name.
+
+**Why.** The id has to be in the text the writer edits, otherwise editing a post after a rename would look the
+name up again and lose the member. A bare `@Name` cannot carry an id. `u=` instead of `[mention=42]` because the
+unnamed attribute already means "username" in version 1.0 syntax, and a username can be a number.
+
+**Consequence.** A mention written as plain `@Name` or `[mention]Name[/mention]` is bound to the member at the
+moment the post is saved. It displays correctly after a rename, but when the post is edited later, the name in
+the text is looked up again.
+
+## 2026-12-09: Notifications behave like phpBB's quote notification
+
+**Decision.** The notification type extends phpBB's post notification and is sent, updated and removed at the same
+moments as "someone quotes you": on submit, on edit (only the difference), on approval, on deletion, on mark-read.
+
+**Why.** Members already understand that behaviour, and phpBB's own recipient filter (read permission, the
+member's preferences) is reused instead of rebuilt. Mentions inside a quote are skipped so quoting does not ping
+the same people again.
+
+**Known limit, shared with phpBB's quote notification.** A notification that was already delivered stays when the
+post is later soft-deleted or its topic is moved to a forum the member cannot read; following it then ends at
+phpBB's permission message.
+
+## 2026-12-09: Own small editor script instead of At.js and Caret.js
+
+**Decision.** The bundled At.js and Caret.js (2015, jQuery plugins) were removed. The suggestion list is about 350
+lines of plain JavaScript in this repository, with no dependency and no build step.
+
+**Why.** Both libraries are unmaintained. The needed behaviour is small: find the `@` before the cursor, ask the
+server, show a list at the cursor, handle keys and taps. Suggestions always come from the server with a short
+delay and a per-page cache; version 1.0's option to preload the whole member list was dropped because it does not
+scale and exposes the list to every page view.
+
+**Rejected.** Tribute.js, which the Simple Mentions extension uses: a capable library, but one more third-party
+bundle to track for a small job, and the topic-first ordering and phone layout had to be written either way.
+
+## 2026-12-09: Settings that were removed
+
+`active_bbcode` (the BBCode is now the stored form and cannot be off), `autocomplete_autoclose_bbcode` and
+`autocomplete_remote_load` (editor behaviour that no longer exists). `min_posts_suggest` now limits only the
+suggestions and defaults to 0: a member with fewer posts can still be mentioned by name.
+`maximum_at_mentions_per_post` now counts every mention in a post, whichever way it was written.
+
+## 2026-12-08: Revive this extension rather than adopt another
+
+For the renewal of the author's board, continuing this extension was chosen over adopting the Simple Mentions
+lineage (`paul999/mention`, continued by MoeMorox). That lineage is current and was read as a reference for
+phpBB 3.3 integration; no code was taken from it. The reason: participant-first suggestions, avatars and colours
+in the list, and notification differences on edit already existed here and would have had to be added there.
+Group and mass mentions were deliberately not taken over. Decided by Wolfsblvt.
