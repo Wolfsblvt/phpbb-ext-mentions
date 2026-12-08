@@ -9,10 +9,12 @@ reasons are in [DECISIONS.md](DECISIONS.md).
 
 1. **Typing.** `styles/all/template/js/mentions.js` watches the message textarea. On `@` it asks
    `GET /mentions/suggest` (`controller/suggest.php`) and shows the list. Picking writes
-   `[mention u=ID]Name[/mention]`.
+   `@Name` (or `[mention u=ID]Name[/mention]` where the board has switched typed `@Name` off).
 2. **Saving.** phpBB parses the text. `core/text.php::resolve()` runs on `core.text_formatter_s9e_parse_after`
    and turns every form of a mention into a `MENTION` element with a `user_id` attribute in the stored XML.
    A mention that points at nobody becomes plain text again.
+   When a stored text is opened for editing or quoting, `refresh_names()` runs on `core.decode_message_before`
+   and writes the members' current names into it.
 3. **Notifying.** `event/listener.php` hands the post to phpBB's notification manager on submit, edit, approval,
    deletion and mark-read. `notification/mention.php` reads the mentioned ids from the stored XML
    (`core/text.php::get_mentioned_user_ids()`) and lets phpBB filter by read permission and preferences.

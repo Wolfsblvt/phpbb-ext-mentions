@@ -61,6 +61,7 @@ class listener implements EventSubscriberInterface
 			'core.text_formatter_s9e_configure_after'			=> 'configure_formatter',
 			'core.text_formatter_s9e_parse_after'				=> 'resolve_mentions',
 			'core.text_formatter_s9e_render_before'				=> 'add_display_data',
+			'core.decode_message_before'						=> 'refresh_names_for_edit',
 			'core.acp_bbcodes_modify_create'					=> 'reserve_bbcode_name',
 
 			// Notifications, at the same moments phpBB handles its quote notification
@@ -96,6 +97,14 @@ class listener implements EventSubscriberInterface
 	public function add_display_data($event)
 	{
 		$event['xml'] = $this->text->add_display_data($event['xml']);
+	}
+
+	/**
+	 * A stored text is about to become the text a writer edits or quotes.
+	 */
+	public function refresh_names_for_edit($event)
+	{
+		$event['message_text'] = $this->text->refresh_names($event['message_text']);
 	}
 
 	/**
@@ -262,6 +271,8 @@ class listener implements EventSubscriberInterface
 			'url'		=> $this->helper->route('wolfsblvt_mentions_suggest', [], false),
 			'topicId'	=> $topic_id,
 			'maxLength'	=> (int) $this->config['max_name_chars'],
+			// Without recognition of a typed "@Name", the editor has to write the BBCode.
+			'plain'		=> (bool) $this->config['wolfsblvt.mentions.active_at'],
 			'lang'		=> [
 				'inTopic'	=> $this->language->lang('MENTIONS_SUGGEST_IN_TOPIC'),
 				'listLabel'	=> $this->language->lang('MENTIONS_SUGGEST_LIST_LABEL'),

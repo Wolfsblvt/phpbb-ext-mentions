@@ -33,12 +33,14 @@ that member gets one of phpBB's own notifications.
 
 | You write | You get |
 | --- | --- |
-| `@` and pick from the list | `[mention u=42]Name[/mention]`, the form that survives a rename of the member |
+| `@` and pick from the list | `@Name` in your text, a mention of that member |
 | `@Name` typed out in full | a mention, if a member has exactly this name (names with spaces work) |
 | `[mention]Name[/mention]` | a mention of the member with this name |
 | `[mention="Name"]Nickname[/mention]` | a mention of *Name* that shows *Nickname*; the real name appears on hover |
+| `[mention u=42]Nickname[/mention]` | the same by member id; what the list writes where typed `@Name` is switched off |
 
-Text that names nobody stays ordinary text. Nothing inside `[code]` becomes a mention.
+Text that names nobody stays ordinary text. Nothing inside `[code]` becomes a mention. The post remembers the
+member, not the name: after a rename, old posts show the new name, also when they are opened for editing.
 
 ## Install
 

@@ -17,6 +17,7 @@ namespace wolfsblvt\mentions\core;
  * writing a mention is resolved to that element with a `user_id` attribute; a mention that points at
  * nobody is turned back into ordinary text. When a text is displayed, the member's current name,
  * colour, profile link and avatar are added to the element, so a rename shows up in old posts.
+ * When a text is opened for editing, the names in it are brought up to date for the same reason.
  */
 class text
 {
@@ -163,6 +164,80 @@ class text
 
 			return isset($rows[$user_id]) ? $match[0] . $this->display_attributes($rows[$user_id]) : $match[0];
 		}, $xml);
+	}
+
+	/**
+	 * Bring the names in a stored text up to date before it is turned back into what the writer
+	 * edits. A mention is written with the member's name; without this, editing a post after a
+	 * rename would look the old name up again and lose the member.
+	 *
+	 * A mention with a display text of the writer's own keeps that text and is pinned to the id.
+	 *
+	 * @param string $xml Parsed text
+	 * @return string
+	 */
+	public function refresh_names($xml)
+	{
+		if (strpos($xml, '<MENTION ') === false || !($dom = $this->load($xml)))
+		{
+			return $xml;
+		}
+
+		$xpath = new \DOMXPath($dom);
+		$elements = [];
+		$user_ids = [];
+		foreach ($xpath->query('//MENTION[@user_id]') as $element)
+		{
+			$elements[] = $element;
+			$user_ids[] = (int) $element->getAttribute('user_id');
+		}
+
+		$rows = $this->users->get_by_ids($user_ids);
+		$changed = false;
+
+		foreach ($elements as $element)
+		{
+			$user_id = (int) $element->getAttribute('user_id');
+			if (!isset($rows[$user_id]))
+			{
+				continue;
+			}
+
+			$start_tag = $xpath->query('s', $element)->item(0);
+
+			if ($element->hasAttribute('alias'))
+			{
+				if ($start_tag && $start_tag->textContent !== '[mention u=' . $user_id . ']')
+				{
+					$start_tag->nodeValue = '';
+					$start_tag->appendChild($dom->createTextNode('[mention u=' . $user_id . ']'));
+					$changed = true;
+				}
+				continue;
+			}
+
+			if ($this->users->clean(ltrim($this->content_text($element), '@')) === $rows[$user_id]['username_clean'])
+			{
+				continue;
+			}
+
+			$name = htmlspecialchars_decode($rows[$user_id]['username'], ENT_COMPAT);
+			$name_node = $dom->createTextNode(($start_tag ? '' : '@') . $name);
+
+			foreach (iterator_to_array($element->childNodes) as $child)
+			{
+				if (!in_array($child->nodeName, ['s', 'e'], true))
+				{
+					$element->removeChild($child);
+				}
+			}
+
+			$end_tag = $xpath->query('e', $element)->item(0);
+			$end_tag ? $element->insertBefore($name_node, $end_tag) : $element->appendChild($name_node);
+			$changed = true;
+		}
+
+		return $changed ? $this->save($dom) : $xml;
 	}
 
 	/**

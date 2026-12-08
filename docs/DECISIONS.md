@@ -47,18 +47,26 @@ text). Name, colour, profile link and avatar are added each time the text is ren
 to plain text. The display attributes are declared in the BBCode with a filter that rejects every typed value, so
 a writer cannot forge a link or a name; that is the same technique phpBB 4 uses for its own mentions.
 
-## 2026-12-09: The editor inserts `[mention u=ID]Name[/mention]`
+## 2026-12-09: The editor inserts plain `@Name`
 
-**Decision.** Picking a suggestion writes a BBCode with the id; the name stays readable in the textarea. A plain
-`@Name` and the two BBCode forms of version 1.0 are still understood and resolve by name.
+**Decision.** Picking a suggestion writes `@Name`, nothing else. The member is found by that name when the post
+is saved. When a stored post is opened for editing or quoting, the names of its mentions are replaced by the
+members' current names first (`core.decode_message_before`). Decided by Wolfsblvt after seeing both variants on
+the test board.
 
-**Why.** The id has to be in the text the writer edits, otherwise editing a post after a rename would look the
-name up again and lose the member. A bare `@Name` cannot carry an id. `u=` instead of `[mention=42]` because the
-unnamed attribute already means "username" in version 1.0 syntax, and a username can be a number.
+**Why.** The first version of the port wrote `[mention u=42]Name[/mention]`, because a bare `@Name` cannot carry
+an id and editing a post after a rename would otherwise look the old name up again. That put markup into every
+ordinary sentence. Bringing the names up to date at the moment of editing keeps the member without showing an id
+to the writer.
 
-**Consequence.** A mention written as plain `@Name` or `[mention]Name[/mention]` is bound to the member at the
-moment the post is saved. It displays correctly after a rename, but when the post is edited later, the name in
-the text is looked up again.
+**Consequence.** `[mention u=ID]Text[/mention]` remains as a way of writing: the editor uses it where the board
+has switched the recognition of typed `@Name` off, and a mention with a display text of its own is rewritten to
+it when edited, so it stays with its member. `u=` instead of `[mention=42]` because the unnamed attribute already
+means "username" in version 1.0 syntax, and a username can be a number.
+
+**Known limit.** Between loading the editor and saving, the text holds only a name. If a member is renamed in
+exactly that time, that one mention becomes plain text. When one member's name is the beginning of another's
+("Anna" and "Anna Lena"), `@Anna Lena` always means the longer name.
 
 ## 2026-12-09: Notifications behave like phpBB's quote notification
 

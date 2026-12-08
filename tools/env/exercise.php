@@ -159,6 +159,16 @@ function names(array $user_ids)
 	return implode(', ', $names) ?: '(nobody)';
 }
 
+// The extension remembers member rows for the length of a request; a rename in between needs a fresh look.
+function forget_members()
+{
+	global $phpbb_container;
+
+	$cache = new ReflectionProperty(\wolfsblvt\mentions\core\users::class, 'by_id');
+	$cache->setAccessible(true);
+	$cache->setValue($phpbb_container->get('wolfsblvt.mentions.users'), []);
+}
+
 function parse($text)
 {
 	global $phpbb_container;
@@ -233,6 +243,19 @@ $config->set('wolfsblvt.mentions.maximum_at_mentions_per_post', 50);
 $config->set('wolfsblvt.mentions.active_at', 0);
 check('typed @Name can be switched off', strpos(parse('@carol'), 'MENTION') === false);
 $config->set('wolfsblvt.mentions.active_at', 1);
+
+// Opening a post for editing after a rename: the text carries the current name, so saving it
+// again finds the same member.
+$stored = parse("@carol, [mention]carol[/mention], [mention u={$c}]carol[/mention] and [mention=\"carol\"]Caz[/mention] [code]@carol[/code]");
+$db->sql_query('UPDATE ' . USERS_TABLE . " SET username = 'Caroline B', username_clean = 'caroline b' WHERE user_id = " . $c);
+forget_members();
+$edit_text = $stored;
+decode_message($edit_text);
+check('editing after a rename shows the current name in every form',
+	$edit_text === "@Caroline B, [mention]Caroline B[/mention], [mention u={$c}]Caroline B[/mention] and [mention u={$c}]Caz[/mention] [code]@carol[/code]", $edit_text);
+check('  and saving that text mentions the same member four times', substr_count(parse(htmlspecialchars_decode($edit_text)), 'user_id="' . $c . '"') === 4, parse(htmlspecialchars_decode($edit_text)));
+$db->sql_query('UPDATE ' . USERS_TABLE . " SET username = 'carol', username_clean = 'carol' WHERE user_id = " . $c);
+forget_members();
 
 echo "\n== Rendering ==\n";
 act_as($a);

@@ -3,8 +3,9 @@
  * (c) 2015, 2026 Wolfsblvt, GPL-2.0-only
  *
  * Typing "@" in the message opens a list of members under the cursor. Arrow keys move, Enter or
- * Tab picks, Escape closes; a click or tap picks as well. Picking writes
- * [mention u=ID]Name[/mention], so the mention keeps pointing at the same member after a rename.
+ * Tab picks, Escape closes; a click or tap picks as well. Picking writes "@Name"; the server
+ * finds the member by that name when the post is saved. Where the board has switched off the
+ * recognition of a typed "@Name", picking writes [mention u=ID]Name[/mention] instead.
  */
 (function () {
 	'use strict';
@@ -221,7 +222,7 @@
 			return;
 		}
 
-		var text = '[mention u=' + user.id + ']' + user.name + '[/mention] ';
+		var text = (settings.plain ? '@' + user.name : '[mention u=' + user.id + ']' + user.name + '[/mention]') + ' ';
 		textarea.focus();
 		textarea.setSelectionRange(trigger.start, textarea.selectionStart);
 
