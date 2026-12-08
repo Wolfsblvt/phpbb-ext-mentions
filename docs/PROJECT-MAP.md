@@ -30,7 +30,7 @@ reasons are in [DECISIONS.md](DECISIONS.md).
 | `notification/mention.php` | The notification type, built on phpBB's post notification |
 | `controller/suggest.php` | JSON suggestions; topic posters first |
 | `acp/`, `adm/style/` | Settings page |
-| `migrations/` | `v1_0_0_*`: settings and ACP module of version 1.0; `v2_0_0`: removes retired settings |
+| `migrations/` | `v2_0_0`: settings and ACP module of a fresh installation; nothing is carried over from version 1.0 |
 | `ext.php` | Enable conditions; enabling, disabling, purging the notification type |
 | `language/en`, `language/de` | Texts and e-mail templates |
 | `styles/all/` | Template events, editor script, stylesheet; works with any style |

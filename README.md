@@ -54,10 +54,14 @@ German are included.
 
 ### Coming from version 1.0 (phpBB 3.1)
 
-Version 1.0 searched post texts for mentions each time a post was displayed. Version 2 resolves a mention once,
-when the post is saved. Posts written under 1.0 therefore show their mentions again after phpBB has reparsed
-them: run `php bin/phpbbcli.php reparser:reparse post_text` once after the update. Reparsing sends no
-notifications. All three ways of writing a mention from 1.0 keep working.
+There is no update from version 1.0. On a board that still runs it, disable version 1.0 and delete its data
+(*ACP → Customise → Manage extensions → Disable*, then *Delete data*) while its files are still in place, and
+only then replace the files with version 2 and enable it. The settings start from their defaults.
+
+The posts stay as they are, and all three ways of writing a mention from 1.0 keep working. Version 1.0 searched
+post texts for mentions each time a post was displayed; version 2 resolves a mention once, when the post is
+saved. Posts written under 1.0 therefore show their mentions again after phpBB has reparsed them: run
+`php bin/phpbbcli.php reparser:reparse post_text` once. Reparsing sends no notifications.
 
 ## Status
 

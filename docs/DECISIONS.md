@@ -5,6 +5,17 @@
 The choices that shape this extension and cannot be read off the code, each with its reason and what was rejected.
 Newest first. Routine implementation detail is not recorded here.
 
+## 2026-12-09: No update path from version 1.0
+
+**Decision.** Version 2 installs as a new extension. Its single migration creates the current settings and the
+ACP module; nothing reads or converts the settings or notifications of version 1.0. A board that still runs
+version 1.0 disables it and deletes its data first. Post content is not affected: mentions written under 1.0 are
+resolved when phpBB reparses the posts. Decided by Wolfsblvt.
+
+**Consequence.** The migrations `v1_0_0_configs` and `v1_0_0_data_module` were removed. Deleting the data of
+version 1.0 has to happen while its files are still in place, because phpBB reverts an extension's migrations
+from its files.
+
 ## 2026-12-09: Develop the port in the open
 
 The repository was unarchived and renamed `phpbb-ext-mentions`; the port is developed on the public branch
@@ -77,8 +88,9 @@ bundle to track for a small job, and the topic-first ordering and phone layout h
 
 ## 2026-12-09: Settings that were removed
 
-`active_bbcode` (the BBCode is now the stored form and cannot be off), `autocomplete_autoclose_bbcode` and
-`autocomplete_remote_load` (editor behaviour that no longer exists). `min_posts_suggest` now limits only the
+Not taken over from version 1.0: `active_bbcode` (the BBCode is now the stored form and cannot be off),
+`autocomplete_autoclose_bbcode` and `autocomplete_remote_load` (editor behaviour that no longer exists).
+`min_posts_suggest` now limits only the
 suggestions and defaults to 0: a member with fewer posts can still be mentioned by name.
 `maximum_at_mentions_per_post` now counts every mention in a post, whichever way it was written.
 

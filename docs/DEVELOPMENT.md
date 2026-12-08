@@ -62,5 +62,4 @@ On phpBB 3.3.19, PHP 8.3.37, MariaDB 10.11, prosilver, on 2026-12-09:
   member shows the new name in old posts; with the extension disabled, posts show the mention as plain text.
 
 Not exercised: a real phone or tablet, and a screen reader; e-mail delivery (the test board sends no mail);
-styles other than prosilver; PHP below 8.3 and databases other than MariaDB; an update from an installed
-version 1.0; boards with many thousands of members; soft deletion and moving topics.
+styles other than prosilver; PHP below 8.3 and databases other than MariaDB; boards with many thousands of members; soft deletion and moving topics.

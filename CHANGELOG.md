@@ -7,6 +7,7 @@ What changed between versions of the extension, for board administrators.
 ## 2.0.0 (in development)
 
 - Runs on phpBB 3.3 (PHP 7.4 to 8.3). phpBB 3.1 and 3.2 are no longer supported.
+- No update from version 1.0: disable it and delete its data before installing this version. Posts are kept.
 - Mentions are stored with the member's id and follow renames. Posts from version 1.0 need phpBB's
   `reparser:reparse post_text` once.
 - New suggestion list without third-party libraries: keyboard, mouse and touch; full editor and quick reply.
