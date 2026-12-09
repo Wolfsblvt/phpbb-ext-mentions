@@ -14,13 +14,15 @@ that member gets one of phpBB's own notifications.
 
 - **Suggestions while you type.** `@` opens a list under the cursor, in the full editor and in quick reply. People
   who posted in the topic come first, the most recent poster on top, with avatar and username colour. Arrow keys,
-  Enter, Tab and Escape work; so do mouse and touch, and on a phone the list spans the editor.
+  Enter, Tab and Escape work; so do mouse and touch, and on a phone the list spans the editor. Members outside
+  the topic are suggested only to somebody who may view the member list (phpBB's "Can view profiles" permission).
 - **Native notifications.** A mentioned member gets a notification in phpBB's notification menu, and by e-mail if
   they choose so. It is one more line in their notification preferences and can be switched off there.
 - **Only what the member may see.** Nobody is notified about a post in a forum they cannot read, or about a post
   that waits for approval. Approving the post sends the notification; deleting it takes the notification away.
-- **Edits are quiet.** Editing a post notifies only the members it newly mentions. Members already mentioned are
-  not pinged again; a member removed from the post loses the notification.
+- **Edits are quiet.** When the author edits a post, only the members it newly mentions are notified. Members
+  already mentioned are not pinged again; a member removed from the post loses the notification. A moderator's
+  edit of somebody else's post changes no notifications, as with phpBB's quote notification.
 - **Mentions follow renames.** A mention stores the member's id. Old posts show the member's current name, colour
   and avatar.
 - **Quotes do not ping.** A mention inside a quote notifies nobody a second time.

@@ -11,7 +11,8 @@ What changed between versions of the extension, for board administrators.
 - Mentions are stored with the member's id and follow renames, also when an old post is edited. Posts from version 1.0 need phpBB's
   `reparser:reparse post_text` once.
 - New suggestion list without third-party libraries: keyboard, mouse and touch; full editor and quick reply.
-- Editing a post notifies only newly mentioned members.
+- Editing a post notifies only newly mentioned members, and only when the author edits.
+- Suggestions of members outside the topic need the "Can view profiles" permission.
 - Removed settings: `[mention]` BBCode switch, automatic closing of the BBCode, remote loading.
 
 ## 1.0.0 (2015-02-03)

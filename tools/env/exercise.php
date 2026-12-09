@@ -104,26 +104,29 @@ function post($mode, $author_id, $message, array $extra = [])
 		'enable_indexing'	=> true,
 	], $extra);
 
-	submit_post($mode, $subject, $user->data['username'], POST_NORMAL, $poll, $data);
+	submit_post($mode, $subject, $extra['author_name'] ?? $user->data['username'], POST_NORMAL, $poll, $data);
 
 	return $data;
 }
 
-function edit($post_id, $message)
+/** Edits a post as its author, or as $editor_id (a moderator). */
+function edit($post_id, $message, $editor_id = 0)
 {
 	global $db;
 
-	$sql = 'SELECT p.*, t.topic_title, t.topic_first_post_id, t.topic_last_post_id, t.topic_posts_approved,
+	$sql = 'SELECT p.*, u.username AS author_name, t.topic_title, t.topic_first_post_id, t.topic_last_post_id, t.topic_posts_approved,
 			t.topic_posts_unapproved, t.topic_posts_softdeleted, t.topic_visibility, t.topic_type, t.topic_poster
-		FROM ' . POSTS_TABLE . ' p, ' . TOPICS_TABLE . ' t
-		WHERE t.topic_id = p.topic_id AND p.post_id = ' . (int) $post_id;
+		FROM ' . POSTS_TABLE . ' p, ' . TOPICS_TABLE . ' t, ' . USERS_TABLE . ' u
+		WHERE t.topic_id = p.topic_id AND u.user_id = p.poster_id AND p.post_id = ' . (int) $post_id;
 	$result = $db->sql_query($sql);
 	$row = $db->sql_fetchrow($result);
 	$db->sql_freeresult($result);
 
-	return post('edit', $row['poster_id'], $message, array_merge($row, [
+	$editor_id = $editor_id ?: $row['poster_id'];
+
+	return post('edit', $editor_id, $message, array_merge($row, [
 		'post_edit_reason'	=> '',
-		'post_edit_user'	=> $row['poster_id'],
+		'post_edit_user'	=> $editor_id,
 		'topic_title'		=> $row['topic_title'],
 	]));
 }
@@ -199,16 +202,17 @@ function suggest($query, $topic_id)
 
 // ---------------------------------------------------------------------------------------------
 $members = [];
-foreach (['alice', 'bob', 'carol', 'Anna Lena', 'erin', 'frank', 'gina', 'Ann', 'zoe'] as $name)
+foreach (['alice', 'bob', 'carol', 'Anna Lena', 'erin', 'frank', 'gina', 'Ann', 'zoe', 'hugh'] as $name)
 {
 	$members[$name] = member($name);
 }
 $members['dave'] = member('dave', USER_INACTIVE);
 extract(['a' => $members['alice'], 'b' => $members['bob'], 'c' => $members['carol']]);
 
-// erin may not read the forum; frank switched the notification off.
+// erin may not read the forum; hugh may not view the member list; frank switched the notification off.
 $auth_admin = new \auth_admin();
 $auth_admin->acl_set('user', FORUM, $members['erin'], ['f_read' => ACL_NEVER]);
+$auth_admin->acl_set('user', 0, $members['hugh'], ['u_viewprofile' => ACL_NEVER]);
 $db->sql_query('DELETE FROM ' . USER_NOTIFICATIONS_TABLE . " WHERE item_type = '" . TYPE . "' AND user_id = " . $members['frank']);
 $db->sql_query('INSERT INTO ' . USER_NOTIFICATIONS_TABLE . ' ' . $db->sql_build_array('INSERT', [
 	'item_type' => TYPE, 'item_id' => 0, 'user_id' => $members['frank'], 'method' => 'notification.method.board', 'notify' => 0,
@@ -292,6 +296,16 @@ check('edit: newly mentioned gina is notified', isset($after[$members['gina']]),
 check('edit: carol and Anna Lena, no longer mentioned, lose the notification', !isset($after[$c]) && !isset($after[$members['Anna Lena']]), names(array_keys($after)));
 check('edit: bob keeps his one, already read, notification', ($after[$b] ?? null) === 1, json_encode($after));
 
+// A moderator's edit of somebody else's post must not notify in the author's name.
+$moderated = post('reply', $c, 'Carol asks @bob', ['topic_id' => $topic_id]);
+check('reply notifies bob', names(array_keys(notified($moderated['post_id']))) === 'bob');
+edit($moderated['post_id'], 'Carol asks @bob and, says the moderator, @gina', 2);
+check('moderator edit: an added mention notifies nobody', names(array_keys(notified($moderated['post_id']))) === 'bob', names(array_keys(notified($moderated['post_id']))));
+edit($moderated['post_id'], 'The moderator removed every name', 2);
+check('moderator edit: a removed mention keeps its notification', names(array_keys(notified($moderated['post_id']))) === 'bob', names(array_keys(notified($moderated['post_id']))));
+edit($moderated['post_id'], 'Carol herself now asks @gina');
+check('the author\'s own edit afterwards updates who is notified', names(array_keys(notified($moderated['post_id']))) === 'gina', names(array_keys(notified($moderated['post_id']))));
+
 $queued = post('reply', $c, "Waiting for a moderator, @gina", ['topic_id' => $topic_id, 'force_approved_state' => ITEM_UNAPPROVED]);
 check('a post waiting for approval notifies nobody', notified($queued['post_id']) === [], names(array_keys(notified($queued['post_id']))));
 echo "      (post {$queued['post_id']} now waits in the moderator queue; approving it there must notify gina)\n";
@@ -302,6 +316,8 @@ act_as(2);
 delete_posts('post_id', [$doomed['post_id']]);
 check('deleting the post deletes the notification', notified($doomed['post_id']) === []);
 
+// The suggestion checks below rely on bob being the latest poster by a full second.
+sleep(1);
 $for_admin = post('reply', $b, 'A word for the board owner: @admin', ['topic_id' => $topic_id]);
 check('the founder can be mentioned', isset(notified($for_admin['post_id'])[2]));
 
@@ -309,12 +325,19 @@ echo "\n== Suggestions ==\n";
 $second = post('post', $members['zoe'], 'Another topic, nobody else here.', ['topic_title' => 'Second topic']);
 act_as($a);
 $all = suggest('', $topic_id);
-check('empty query in a topic lists its posters, latest first, without the asker', array_column($all, 'name') === ['bob'] || array_column($all, 'name') === ['carol', 'bob'], json_encode(array_column($all, 'name')));
+check('empty query in a topic lists its posters, latest first, without the asker', array_column($all, 'name') === ['bob', 'carol'], json_encode(array_column($all, 'name')));
 $ann = suggest('ann', $topic_id);
 check('query lists matching members by name', array_column($ann, 'name') === ['Ann', 'Anna Lena'], json_encode(array_column($ann, 'name')));
 $letters = suggest('o', $topic_id);
 check('topic posters come before other members', $letters && $letters[0]['inTopic'] && $letters[0]['name'] === 'bob' && in_array('zoe', array_column($letters, 'name')), json_encode($letters));
 check('inactive accounts are not suggested', !in_array('dave', array_column(suggest('da', $topic_id), 'name')));
+check('a member outside the topic is found by name', array_column(suggest('zo', $topic_id), 'name') === ['zoe'] && array_column(suggest('zo', 0), 'name') === ['zoe'], json_encode([suggest('zo', $topic_id), suggest('zo', 0)]));
+act_as($members['hugh']);
+check('without u_viewprofile: no member search outside a topic', suggest('zo', 0) === [] && suggest('bo', 0) === [], json_encode([suggest('zo', 0), suggest('bo', 0)]));
+check('without u_viewprofile: no member search inside a topic either', suggest('zo', $topic_id) === [], json_encode(suggest('zo', $topic_id)));
+$in_topic = suggest('bo', $topic_id);
+check('without u_viewprofile: posters of a readable topic are still offered', array_column($in_topic, 'name') === ['bob'] && $in_topic[0]['inTopic'], json_encode($in_topic));
+check('  also in the other topic, and only them', array_column(suggest('', $second['topic_id']), 'name') === ['zoe'] && suggest('bo', $second['topic_id']) === [], json_encode([suggest('', $second['topic_id']), suggest('bo', $second['topic_id'])]));
 act_as($members['erin']);
 check('posters of a topic the asker cannot read are not revealed', !array_filter(suggest('', $topic_id)), json_encode(suggest('', $topic_id)));
 act_as(ANONYMOUS);

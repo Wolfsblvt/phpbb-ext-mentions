@@ -50,9 +50,12 @@ On phpBB 3.3.19, PHP 8.3.37, MariaDB 10.11, prosilver, on 2026-12-09:
   addresses, or for unknown and inactive members; forged attributes; emoji; the per-post limit; rendering with
   link, colour, alias and own-mention mark; notifications on new topic and reply; none for the author, for a
   member without read access, or for one who switched the notification off; none for a quoted mention; edit
-  notifies only the newly mentioned member and removes the notification of a removed one; nothing while a post
+  notifies only the newly mentioned member and removes the notification of a removed one; a moderator adding or
+  removing a mention in another member's post changes no recipients; nothing while a post
   waits for approval; deletion removes the notification; reading the topic marks it read; suggestion order,
-  permission check and guest refusal; after a rename, the text opened for editing carries the new name in every
+  permission check and guest refusal; a member denied `u_viewprofile` gets no members from outside a topic, with
+  and without a topic id, but still the posters of a topic they can read (the script calls the controller behind
+  the route, not the route over HTTP); after a rename, the text opened for editing carries the new name in every
   form and saves to the same member.
 - **In a browser, as the administrator:** enabling, purging and re-enabling the extension; the suggestion list in
   quick reply and in the full editor, by keyboard and by mouse, at desktop width and at 375 px with a touch user

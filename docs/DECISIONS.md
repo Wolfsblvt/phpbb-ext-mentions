@@ -71,15 +71,28 @@ exactly that time, that one mention becomes plain text. When one member's name i
 ## 2026-12-09: Notifications behave like phpBB's quote notification
 
 **Decision.** The notification type extends phpBB's post notification and is sent, updated and removed at the same
-moments as "someone quotes you": on submit, on edit (only the difference), on approval, on deletion, on mark-read.
+moments as "someone quotes you": on submit, on the author's own edit (only the difference), on approval, on
+deletion, on mark-read. An edit by anybody else, such as a moderator, leaves the notifications as they are.
 
 **Why.** Members already understand that behaviour, and phpBB's own recipient filter (read permission, the
 member's preferences) is reused instead of rebuilt. Mentions inside a quote are skipped so quoting does not ping
-the same people again.
+the same people again. The notification says "the author mentioned you"; a moderator adding a name to the post
+must not make the author say that, and phpBB guards its quote notification the same way. Notifying in the
+moderator's name was considered and not chosen.
 
 **Known limit, shared with phpBB's quote notification.** A notification that was already delivered stays when the
 post is later soft-deleted or its topic is moved to a forum the member cannot read; following it then ends at
 phpBB's permission message.
+
+## 2026-12-09: Members outside the topic are suggested only with `u_viewprofile`
+
+**Decision.** The suggestion endpoint searches all members only for somebody who may view phpBB's member list
+(`u_viewprofile`, or one of the user administration permissions that open the member list in phpBB itself).
+Without it, the endpoint offers only the people who posted in the topic, provided the asker can read that topic.
+
+**Why.** A search over all members by name, with colour and avatar, is a member list. A board that denies a
+member the member list would otherwise have it enumerable through this endpoint. The posters of a readable topic
+are already visible to that member on the topic page.
 
 ## 2026-12-09: Own small editor script instead of At.js and Caret.js
 

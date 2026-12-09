@@ -119,8 +119,8 @@ class listener implements EventSubscriberInterface
 	}
 
 	/**
-	 * A visible post was submitted or edited. Posts waiting for approval notify nobody; they do
-	 * once a moderator approves them.
+	 * A visible post was submitted, or edited by its author. Posts waiting for approval notify
+	 * nobody; they do once a moderator approves them.
 	 */
 	public function notify_on_submit($event)
 	{
@@ -144,7 +144,12 @@ class listener implements EventSubscriberInterface
 
 		if ($is_edit)
 		{
-			$this->notification_manager->update_notifications(self::NOTIFICATION_TYPE, $post);
+			// As phpBB does for quotes: only the author's own edit changes who was mentioned. A
+			// moderator's edit would otherwise notify in the author's name.
+			if ($this->user->data['user_id'] == $post['poster_id'])
+			{
+				$this->notification_manager->update_notifications(self::NOTIFICATION_TYPE, $post);
+			}
 		}
 		else if (in_array($mode, ['post', 'reply', 'quote'], true))
 		{

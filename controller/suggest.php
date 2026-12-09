@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  * Answers the editor's question "who could this @ be?".
  *
  * People who posted in the topic come first, the most recent poster on top; then members whose
- * name starts with what was typed; then members whose name contains it.
+ * name starts with what was typed; then members whose name contains it. Members outside the topic
+ * are searched only for somebody who may view the member list (u_viewprofile).
  */
 class suggest
 {
@@ -73,7 +74,9 @@ class suggest
 		}
 		$in_topic = array_flip($user_ids);
 
-		if ($query !== '')
+		// The search over all members is a member list: phpBB shows that only with this permission.
+		// Without it, the people in the topic the asker can read are all that is offered.
+		if ($query !== '' && $this->auth->acl_gets('u_viewprofile', 'a_user', 'a_useradd', 'a_userdel'))
 		{
 			$any = $this->db->get_any_char();
 			foreach ([$query . $any, $any . $query . $any] as $pattern)
