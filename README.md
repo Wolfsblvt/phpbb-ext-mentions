@@ -8,7 +8,7 @@
 A phpBB extension (`wolfsblvt/mentions`) for mentioning other members in posts. Type `@`, pick a name, and
 that member gets one of phpBB's own notifications.
 
-![Typing @ in the quick reply box lists the people in the topic first](docs/images/editor-quick-reply.jpg)
+![Typing @ in the quick reply box lists the people in the topic first](docs/assets/readme/editor-quick-reply.jpg)
 
 ## What it does
 
@@ -29,7 +29,7 @@ that member gets one of phpBB's own notifications.
 
 | In a post | On a phone |
 | --- | --- |
-| ![Mentions in posts: avatar, username colour, profile link](docs/images/posts.jpg) | ![The suggestion list on a phone](docs/images/editor-phone.jpg) |
+| ![Mentions in posts: avatar, username colour, profile link](docs/assets/readme/posts.jpg) | ![The suggestion list on a phone](docs/assets/readme/editor-phone.jpg) |
 
 ## Writing a mention
 
