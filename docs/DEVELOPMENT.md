@@ -56,11 +56,15 @@ On phpBB 3.3.19, PHP 8.3.37, MariaDB 10.11, prosilver, on 2026-12-09:
   form and saves to the same member.
 - **In a browser, as the administrator:** enabling, purging and re-enabling the extension; the suggestion list in
   quick reply and in the full editor, by keyboard and by mouse, at desktop width and at 375 px with a touch user
-  agent; posting through quick reply and the resulting notification; approving a queued post in the moderator
+  agent; posting through quick reply (also at 375 px) and the resulting notifications; editing and quoting that post
+  after a rename of a mentioned member, and saving the edit without a second notification; approving a queued post in the moderator
   panel and the resulting notification; the notification preference and the notification list; the settings page
   and saving it; German texts (with a stub German pack).
 - **Also checked:** a post stored in phpBB 3.1 format with all three old forms, after `reparser:reparse`; a renamed
-  member shows the new name in old posts; with the extension disabled, posts show the mention as plain text.
+  member shows the new name in old posts; with the extension disabled, posts show the mention as plain text; every PHP file passes
+  the syntax check of PHP 7.4.33.
 
 Not exercised: a real phone or tablet, and a screen reader; e-mail delivery (the test board sends no mail);
-styles other than prosilver; PHP below 8.3 and databases other than MariaDB; boards with many thousands of members; soft deletion and moving topics.
+styles other than prosilver; running on PHP below 8.3 and on databases other than MariaDB; boards with many
+thousands of members; soft deletion and moving topics (phpBB keeps its own quote notification in both cases, and
+so does this extension); private messages and signatures.
