@@ -22,6 +22,8 @@ The repository was unarchived and renamed `phpbb-ext-mentions`; the port is deve
 `feat/phpbb-3.3` and replaces `master` when it is ready. Tags, releases and a phpbb.com submission remain separate
 decisions of the owner. Decided by Wolfsblvt.
 
+Merged into `master` on 2026-12-09 on the owner's word, after one security review and both of its findings fixed.
+
 ## 2026-12-09: A mention is resolved once, when the text is saved
 
 **Decision.** Every way of writing a mention becomes one element in phpBB's stored text, `MENTION` with a

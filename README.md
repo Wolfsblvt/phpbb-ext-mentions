@@ -46,7 +46,7 @@ member, not the name: after a rename, old posts show the new name, also when the
 
 ## Install
 
-The extension is **in development** on the `feat/phpbb-3.3` branch and has no release yet. To try it, copy the
+The extension is **in development** on `master` and has no release for phpBB 3.3 yet. To try it, copy the
 repository to `ext/wolfsblvt/mentions` of a phpBB 3.3 board and enable *@Mention System* under
 *ACP → Customise → Manage extensions*. The `tools/` and `docs/` folders are not needed on a board.
 

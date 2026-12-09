@@ -12,7 +12,7 @@ in [docs/DECISIONS.md](docs/DECISIONS.md), the code layout in [docs/PROJECT-MAP.
   it. Screenshots come from the local test board with its made-up members.
 - The extension never edits phpBB core and adds no frontend framework or bundled JavaScript library.
 - Package name `wolfsblvt/mentions`, licence GPL-2.0-only. Keep the copyright header of the existing files.
-- Tagging, releasing, and submitting to phpbb.com are the owner's decisions. So is merging the port into `master`.
+- Tagging, releasing, and submitting to phpbb.com are the owner's decisions. The port is on `master` since 2026-12-09.
 - `tools/` and `docs/` are for development and are not part of an installed extension.
   `tools/env/exercise.php` refuses to run outside the command line; keep it that way.
 
