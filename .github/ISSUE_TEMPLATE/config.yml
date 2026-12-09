@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/Wolfsblvt/phpbb-ext-mentions/security/advisories/new
+    about: Please do not open a public issue for a security problem.
+  - name: Help with phpBB itself
+    url: https://www.phpbb.com/support/
+    about: Questions about installing or running phpBB are answered in phpBB's own support forum.

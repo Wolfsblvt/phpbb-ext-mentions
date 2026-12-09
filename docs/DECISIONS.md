@@ -5,6 +5,35 @@
 The choices that shape this extension and cannot be read off the code, each with its reason and what was rejected.
 Newest first. Routine implementation detail is not recorded here.
 
+## 2026-12-09: A public project with direct maintainer commits until the first release
+
+**Decision.** The repository is set up for people who find the extension and want to use or improve it: a README
+as front door, `CONTRIBUTING.md`, `SECURITY.md` with GitHub's private vulnerability reporting as receiver, issue
+forms, a pull request template, and labels from the owner's shared label language. Contributors from outside
+send pull requests. The maintainer commits to `main` directly; `main` refuses deletion, force pushes and merge
+commits.
+
+**Why.** The owner wants the extension published and discoverable. Direct commits fit a founder-controlled
+project with no phpBB 3.3 release and nobody relying on `main` yet. With the first official release, or once
+people visibly depend on the extension, maintainer work moves to pull requests as the ordinary route; that is
+the owner's standing rule for his public projects.
+
+**Left out on purpose.** A code of conduct (no community exists whose conduct somebody could moderate),
+`CODEOWNERS` (one maintainer), funding metadata, Dependabot version updates (the only dependency is phpBB's
+installer plugin), size labels (they need an automation that measures pull requests, and none runs here), and
+continuous integration (see the next point).
+
+**Open.** There is no automated test run on GitHub. The exercise script needs a running board; whether it should
+run in GitHub Actions, and whether phpBB's own extension test framework is added for a phpbb.com submission, is
+undecided.
+
+## 2026-12-09: The licence file stays `license.txt`
+
+**Decision.** The licence text is in `license.txt`, not in `LICENSE`.
+
+**Why.** phpBB's extension packaging rules and its validator look for exactly that file name in an extension's
+root. GitHub recognises the licence under this name as well.
+
 ## 2026-12-09: No update path from version 1.0
 
 **Decision.** Version 2 installs as a new extension. Its single migration creates the current settings and the
@@ -18,11 +47,13 @@ from its files.
 
 ## 2026-12-09: Develop the port in the open
 
-The repository was unarchived and renamed `phpbb-ext-mentions`; the port is developed on the public branch
-`feat/phpbb-3.3` and replaces `master` when it is ready. Tags, releases and a phpbb.com submission remain separate
-decisions of the owner. Decided by Wolfsblvt.
+The repository was unarchived and renamed `phpbb-ext-mentions`, and the port was developed on a public feature
+branch instead of in private. Tags, releases and a phpbb.com submission remain separate decisions of the owner.
+Decided by Wolfsblvt.
 
-Merged into `master` on 2026-12-09 on the owner's word, after one security review and both of its findings fixed.
+The port was merged on 2026-12-09 on the owner's word, after one security review and both of its findings fixed.
+The same day the default branch got the owner's standard name `main` (it was `master` before) and the feature
+branch was deleted. `main` is the only durable branch.
 
 ## 2026-12-09: A mention is resolved once, when the text is saved
 

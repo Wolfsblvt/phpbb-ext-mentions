@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in the @Mention System does not work as described
+labels: ["🏷️ Bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please leave out real member names, e-mail addresses and passwords; made-up names are fine.
+        A security problem does not belong here: use the private route in SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you saw, and what you expected instead.
+      placeholder: |
+        1. I wrote "@" in the quick reply box ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: phpbb-version
+    attributes:
+      label: phpBB version
+      placeholder: "3.3.19"
+    validations:
+      required: true
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      placeholder: "8.3"
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Version of the extension
+      description: The version shown under "Manage extensions", or the commit or date of your download.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Database, style and browser
+      description: As far as they could matter. The browser matters for problems with the suggestion list.
+      placeholder: "MariaDB 10.11, prosilver, Firefox 140 on Android"
+  - type: textarea
+    id: other-extensions
+    attributes:
+      label: Other extensions and error messages
+      description: Other enabled extensions, and any error from the board, the PHP error log or the browser console.

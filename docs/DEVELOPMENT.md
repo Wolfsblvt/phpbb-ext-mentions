@@ -35,6 +35,18 @@ commands that contain container paths with `MSYS_NO_PATHCONV=1`.
 For quick reply, switch it on under *ACP → General → Post settings* and in the forum's settings. For German texts
 the board needs a German language pack.
 
+## Package
+
+`.gitattributes` marks everything a board does not need as `export-ignore`. An installable package is therefore
+one command, and GitHub's ZIP downloads have the same content:
+
+```sh
+git archive --format=zip --prefix=wolfsblvt/mentions/ -o mentions.zip HEAD
+```
+
+The ZIP unpacks to `wolfsblvt/mentions/`, the folder that belongs under a board's `ext/`. It is not a release:
+tagging and publishing are the owner's decisions.
+
 ## Exercise script
 
 `tools/env/exercise.php` creates a handful of members and runs phpBB's own parser, renderer, `submit_post()`,
